@@ -22,9 +22,15 @@ const doc={readyState:"loading",getElementById:el,addEventListener(){},querySele
 const run=new Function("document","window",js+"\nreturn {entrada,calcular,CATALOGO_YACUSOL};");
 const app=run(doc,{location:{search:""}});
 el("marca").value="YACUSOL";el("capacidad").value="120";el("cantidad").value="1";el("paquete").value="navidad";
-assert.equal(app.entrada().total,1700,"120L Navidad debe S/1700");
+assert(!html.includes('value="navidad"'),"No mostrar la promoción retirada");
+assert.equal(app.entrada().total,1700,"120L regular debe S/1700 incluso con selector obsoleto");
+assert.equal(app.entrada().incluye.length,3,"La terma regular no incluye extras gratuitos");
 boxes.push({value:"magnesio",checked:true,disabled:false},{value:"resistencia",checked:true,disabled:false},{value:"valvula",checked:true,disabled:false});
-assert.equal(app.entrada().total,2050,"No cobrar dos veces magnesio y resistencia");
+assert.equal(app.entrada().total,2240,"Cobrar los tres adicionales sin descuento");
+boxes.pop();
+assert.equal(app.entrada().total,1890,"120 L + ambos accesorios de pago");
+app.calcular();
+assert(boxes.every(b=>!b.disabled&&b.checked),"Accesorios disponibles y seleccionados");
 boxes.length=0;
 el("capacidad").value="400";el("cantidad").value="2";el("paquete").value="regular";
 assert.equal(app.entrada().total,8900,"400 L por dos unidades");
@@ -32,4 +38,4 @@ for(const brand of ["XOLMAX","LUXXOL","INTIPOWER","TERMOINOX"]){
  el("marca").value=brand; assert.equal(app.entrada().total,null,"No inventar precio de "+brand);
  assert.equal(app.entrada().incluye.length,0,"No inventar fichas de "+brand);
 }
-console.log("Cotizador publico: OK · 5 marcas, precios autenticados y promociones sin duplicados.");
+console.log("Cotizador publico: OK · 5 marcas, precios autenticados y promociones retiradas.");
