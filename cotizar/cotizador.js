@@ -13,24 +13,27 @@ function esZonaLocal(zona){
  return /^(?:distrito de )?(?:huaraz|independencia)(?:\s*,\s*ancash)?$/.test(distrito);
 }
 function entrada(){
- const marca=$("marca").value,litros=$("capacidad").value,cantidad=Number($("cantidad").value),
- navidad=$("paquete").value==="navidad"&&marca==="YACUSOL";
+ const marca=$("marca").value,litros=$("capacidad").value,cantidad=Number($("cantidad").value);
  const precioConocido=marca==="YACUSOL"&&Object.prototype.hasOwnProperty.call(CATALOGO_YACUSOL,litros);
  const elegidos=[...document.querySelectorAll('#adicionales input[type="checkbox"]:checked')].map(x=>x.value);
  const zonaLocal=esZonaLocal($("distrito").value);
  const instalacionPorCotizar=precioConocido&&elegidos.includes("instalacion")&&!zonaLocal;
- const extras=precioConocido?elegidos.filter(x=>!(navidad&&["magnesio","resistencia"].includes(x))&&(x!=="instalacion"||zonaLocal)).map(x=>EXTRAS[x]).filter(Boolean):[];
- const incluye=precioConocido?(navidad?[...INCLUYE_BASE,"Barra de magnesio","Resistencia eléctrica de respaldo"]:[...INCLUYE_BASE]):[];
+ const extras=precioConocido?elegidos.filter(x=>x!=="instalacion"||zonaLocal).map(x=>EXTRAS[x]).filter(Boolean):[];
+ const incluye=precioConocido?[...INCLUYE_BASE]:[];
  for(const e of extras)incluye.push(e.nombre+" (adicional)");
  const excluye=precioConocido?EXCLUYE_BASE.filter(x=>
  !(x==="Tanque asistente"&&extras.some(e=>e.nombre.startsWith("Tanque asistente")))&&
  !(x==="Válvula termostática"&&extras.some(e=>e.nombre==="Válvula termostática"))&&
  !(x==="Controlador electrónico"&&extras.some(e=>e.nombre==="Controlador TK"))&&
  !(x==="Instalación y flete"&&extras.some(e=>e.nombre.startsWith("Instalación")))):[];
+ if(precioConocido){
+  if(!extras.some(e=>e.nombre==="Barra de magnesio"))excluye.push("Barra de magnesio");
+  if(!extras.some(e=>e.nombre==="Resistencia eléctrica de respaldo"))excluye.push("Resistencia eléctrica de respaldo");
+ }
  if(precioConocido&&extras.some(e=>e.nombre.startsWith("Instalación"))){const idx=excluye.indexOf("Instalación y flete");if(idx>=0)excluye.splice(idx,1);excluye.push("Flete y trabajos fuera del alcance de instalación básica");}
  if(instalacionPorCotizar)excluye.splice(excluye.indexOf("Instalación y flete"),1,"Instalación solicitada: por cotizar según la zona","Flete: por cotizar");
  const unitario=precioConocido?CATALOGO_YACUSOL[litros]+extras.reduce((sum,e)=>sum+e.precio,0):null;
- return {marca,litros,cantidad,navidad,precioConocido,extras,incluye,excluye,unitario,zonaLocal,instalacionPorCotizar,
+ return {marca,litros,cantidad,precioConocido,extras,incluye,excluye,unitario,zonaLocal,instalacionPorCotizar,
  total:precioConocido?Math.round(unitario*cantidad*100)/100:null};
 }
 function lista(element,items,placeholder){
@@ -50,23 +53,22 @@ function calcular(){
  }else{
    $("producto").hidden=false;
    for(const input of document.querySelectorAll('#adicionales input[type="checkbox"]')){
-    input.disabled=v.navidad&&["magnesio","resistencia"].includes(input.value);
-    if(input.disabled)input.checked=false;
+    input.disabled=false;
    }
  }
  $("titulo").textContent=v.marca+" · "+(v.litros==="otro"?"capacidad por definir":v.litros+" litros");
  $("precio").textContent=v.precioConocido&&v.cantidad>=1&&v.cantidad<=30?soles(v.total):"Precio por cotizar";
- $("estado").textContent=v.precioConocido?"Precio de referencia publicado, con IGV. "+(v.instalacionPorCotizar?"La instalación solicitada no está incluida en el subtotal. ":"")+(v.navidad?"Promoción navideña sujeta a confirmación.":"Equipamiento básico."):"No contamos con una lista de precios validada para esta marca/capacidad. Se solicita cotización personalizada.";
+ $("estado").textContent=v.precioConocido?"Precio de referencia publicado, con IGV. "+(v.instalacionPorCotizar?"La instalación solicitada no está incluida en el subtotal. ":"")+"Equipamiento básico y adicionales seleccionados.":"No contamos con una lista de precios validada para esta marca/capacidad. Se solicita cotización personalizada.";
  lista($("incluye"),v.incluye,"Configuración a confirmar según la ficha del fabricante y la oferta comercial.");
  lista($("excluye"),v.excluye,"Exclusiones y servicios a precisar en cotización formal.");
- $("alcance").textContent=v.precioConocido?"Precio base y adicionales provienen de la lista YACUSOL. La promoción no implica instalación gratuita ni disponibilidad inmediata.":"ENERGÉTICOS también comercializa XOLMAX, LUXXOL, INTIPOWER y TERMOINOX. Confirma modelo, presión, capacidad, stock y precio con ventas.";
+ $("alcance").textContent=v.precioConocido?"Precio base y adicionales provienen de la lista YACUSOL. Instalación y disponibilidad sujetas a confirmación.":"ENERGÉTICOS también comercializa XOLMAX, LUXXOL, INTIPOWER y TERMOINOX. Confirma modelo, presión, capacidad, stock y precio con ventas.";
  return v;
 }
 function whatsapp(){
  const v=calcular();
  if(!Number.isInteger(v.cantidad)||v.cantidad<1||v.cantidad>30){alert("Indica una cantidad entre 1 y 30.");$("cantidad").focus();return;}
  const ciudad=$("distrito").value.trim(),nombre=$("nombre").value.trim(),personas=$("personas").value;
- const tipo=v.navidad?"Promoción Navidad 2026 (sujeta a confirmación)":"Configuración regular";
+ const tipo="Configuración regular";
  const localReference="WEB-"+crypto.randomUUID();
  const lines=[
  "Hola, ENERGÉTICOS. Solicito cotización de terma solar.",
