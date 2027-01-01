@@ -1,5 +1,5 @@
 {
-  "version": "2026-11-08.1",
+  "version": "2027-01-01.1",
   "checked_at": "2026-11-08",
   "currency": "PEN",
   "tax_included": true,
@@ -52,7 +52,9 @@
         "magnesio",
         "resistencia"
       ],
-      "status": "confirmar_vigencia_antes_de_emitir"
+      "status": "retirada_para_nuevas_cotizaciones",
+      "retired_at": "2027-01-01",
+      "note": "Se conservan compromisos y cotizaciones previamente emitidas."
     }
   },
   "contact_numbers": {
